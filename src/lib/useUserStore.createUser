@@ -1,0 +1,25 @@
+import { useSettingsStore } from './useSettingsStore';
+createUser: (data) => {
+  assertCan(get().actorRole, 'manage_users');
+  if (get().findByPin(data.pin) && data.pin) throw new Error('PIN already in use.');
+  if (get().findByRfid(data.rfidCardId) && data.rfidCardId) throw new Error('RFID already in use.');
+
+  // Apply default guest expiry if applicable
+  let accessExpiresAt = data.accessExpiresAt;
+  if (data.role === 'Guest' && !accessExpiresAt) {
+    const days = (await import('./useSettingsStore')).useSettingsStore.getState().auth.guestDefaultExpiryDays;
+    if (days > 0) {
+      accessExpiresAt = new Date(Date.now() + days * 86400_000).toISOString();
+    }
+  }
+
+  const user: User = {
+    ...data,
+    accessExpiresAt,
+    id: nextUserId(data.role, get().users),
+    registeredAt: new Date().toISOString(),
+  };
+  set((s) => ({ users: [...s.users, user] }));
+  // ... audit event (unchanged)
+  return user;
+},

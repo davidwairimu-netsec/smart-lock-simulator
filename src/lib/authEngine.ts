@@ -1,7 +1,22 @@
+import { useSettingsStore } from '../store/useSettingsStore';
 import type { AuthMethod, AuthResult, User } from '../types';
 import { useUserStore } from '../store/useUserStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { useDoorStore } from '../store/useDoorStore';
+
+function guardEnabled(method: 'pin' | 'rfid' | 'biometric'): AuthResult | null {
+  const enabled = useSettingsStore.getState().auth.enabledMethods[method];
+  if (!enabled) {
+    return finalize(
+      baseResult(
+        method === 'pin' ? 'PIN' : method === 'rfid' ? 'RFID' : 'Biometric',
+        'permission_denied',
+        `${method.toUpperCase()} authentication is disabled in System Settings.`,
+      ),
+    );
+  }
+  return null;
+}
 
 function baseResult(
   method: AuthMethod,

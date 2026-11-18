@@ -1,12 +1,5 @@
-import { useMemo } from 'react';
-import {
-  Activity, CheckCircle2, XCircle, AlertTriangle, DoorClosed, DoorOpen,
-  Users, BellRing,
-} from 'lucide-react';
-import {
-  ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
-  Legend, PieChart, Pie, Cell, BarChart, Bar,
-} from 'recharts';
+import { Activity, CheckCircle2, XCircle, AlertTriangle, DoorClosed, DoorOpen, Users, BellRing } from 'lucide-react';
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, PieChart, Pie, Cell, BarChart, Bar } from 'recharts';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Card, CardHeader, CardBody } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -14,9 +7,8 @@ import { StatCard } from '../components/ui/StatCard';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useUserStore } from '../store/useUserStore';
 import { useDoorStore } from '../store/useDoorStore';
-import {
-  authSplit, methodUsage, hourlyActivity, dailyActivity, failuresByUser, activeAlerts,
-} from '../lib/analytics';
+import { useSettingsStore } from '../store/useSettingsStore';
+import { authSplit, methodUsage, hourlyActivity, dailyActivity, failuresByUser, activeAlerts } from '../lib/analytics';
 import { SEVERITY_LABEL } from '../lib/severity';
 import { formatDateTime } from '../lib/format';
 
@@ -28,13 +20,24 @@ export function SecurityMonitoring() {
   const acknowledge = useUserStore((s) => s.acknowledgeAudit);
   const acknowledgeAll = useUserStore((s) => s.acknowledgeAll);
   const doorStatus = useDoorStore((s) => s.status);
+  const notifications = useSettingsStore((s) => s.notifications);
 
-  const split = useMemo(() => authSplit(events), [events]);
-  const methodData = useMemo(() => methodUsage(events), [events]);
-  const hourly = useMemo(() => hourlyActivity(events), [events]);
-  const daily = useMemo(() => dailyActivity(events), [events]);
-  const failures = useMemo(() => failuresByUser(events), [events]);
-  const alerts = useMemo(() => activeAlerts(events, 'high'), [events]);
+  // Use plain variables instead of useMemo to avoid the useCallback crash
+  const split = authSplit(events);
+  const methodData = methodUsage(events);
+  const hourly = hourlyActivity(events);
+  const daily = dailyActivity(events);
+  const failures = failuresByUser(events);
+  
+  const rawAlerts = activeAlerts(events, 'high');
+  const alerts = rawAlerts.filter((a) => {
+    if (a.category === 'invalid_pin' && !notifications.onFailedAuth) return false;
+    if (a.category === 'lockout' && !notifications.onRepeatedFailures) return false;
+    if (a.category === 'unauthorized_rfid' && !notifications.onUnauthorizedCard) return false;
+    if (a.category === 'tamper_alert' && !notifications.onTamper) return false;
+    if (a.category === 'lockdown_engaged' && !notifications.onLockdown) return false;
+    return true;
+  });
 
   const activeUsers = users.filter((u) => u.status === 'active').length;
   const totalAttempts = split.granted + split.failed;

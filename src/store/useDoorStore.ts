@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import type { AuditEvent, DoorConfig, DoorLifecycleState, DoorLogEvent, EventCategory } from '../types';
 import { severityFor } from '../lib/severity';
 import { useUserStore } from './useUserStore';
+import { useSettingsStore } from './useSettingsStore';
 
 interface DoorState {
   status: DoorLifecycleState;
@@ -58,19 +59,36 @@ export const useDoorStore = create<DoorState>()(
 
       requestUnlock: (actor, reason) => {
         const s = get();
-        if (s.status === 'EMERGENCY_LOCKDOWN') return { ok: false, message: 'System is in emergency lockdown.' };
+        const settings = useSettingsStore.getState().door ?? { autoRelockEnabled: true, autoRelockSeconds: 15, defaultState: 'LOCKED', lockdownBehavior: 'block_all', tamperSimulationEnabled: true };
+
+        if (s.status === 'EMERGENCY_LOCKDOWN') {
+          if (settings.lockdownBehavior === 'block_all') {
+            return { ok: false, message: 'System is in emergency lockdown.' };
+          }
+          if (!actor.toLowerCase().includes('admin')) {
+            return { ok: false, message: 'Lockdown: only administrators may unlock.' };
+          }
+        }
         if (s.status === 'JAMMED') return { ok: false, message: 'Door is jammed. Clear jam first.' };
         if (s.status === 'UNLOCKED') return { ok: false, message: 'Door is already unlocked.' };
         if (s.status === 'UNLOCKING' || s.status === 'LOCKING') return { ok: false, message: 'Door is transitioning. Please wait.' };
+
         set({ status: 'UNLOCKING', lastChangedBy: actor });
         setTimeout(() => {
           if (get().status !== 'UNLOCKING') return;
-          const expiry = Date.now() + get().config.autoRelockSeconds * 1000;
-          set({ status: 'UNLOCKED', lastUnlockedAt: new Date().toISOString(), unlockExpiresAt: expiry });
+          const expiry = settings.autoRelockEnabled
+            ? Date.now() + settings.autoRelockSeconds * 1000
+            : null;
+          set({
+            status: 'UNLOCKED',
+            lastUnlockedAt: new Date().toISOString(),
+            unlockExpiresAt: expiry,
+          });
           const evt: DoorLogEvent = { id: uid(), timestamp: new Date().toISOString(), action: 'unlock', actor, reason };
-          set((s) => ({ events: [evt, ...s.events].slice(0, 200) }));
+          set((st) => ({ events: [evt, ...st.events].slice(0, 200) }));
           emit('door_unlocked', actor, reason, 'unlocked');
         }, get().config.transitionMs);
+
         return { ok: true, message: 'Unlocking…' };
       },
 
@@ -80,14 +98,16 @@ export const useDoorStore = create<DoorState>()(
         if (s.status === 'JAMMED') return { ok: false, message: 'Door is jammed. Cannot lock.' };
         if (s.status === 'LOCKED') return { ok: false, message: 'Door is already locked.' };
         if (s.status === 'UNLOCKING' || s.status === 'LOCKING') return { ok: false, message: 'Door is transitioning. Please wait.' };
+
         set({ status: 'LOCKING', lastChangedBy: actor, unlockExpiresAt: null });
         setTimeout(() => {
           if (get().status !== 'LOCKING') return;
           set({ status: 'LOCKED', lastLockedAt: new Date().toISOString(), unlockExpiresAt: null });
           const evt: DoorLogEvent = { id: uid(), timestamp: new Date().toISOString(), action: 'lock', actor };
-          set((s) => ({ events: [evt, ...s.events].slice(0, 200) }));
+          set((st) => ({ events: [evt, ...st.events].slice(0, 200) }));
           emit('door_locked', actor, undefined, 'locked');
         }, get().config.transitionMs);
+
         return { ok: true, message: 'Locking…' };
       },
 
@@ -98,16 +118,18 @@ export const useDoorStore = create<DoorState>()(
           if (get().status !== 'LOCKING') return;
           set({ status: 'LOCKED', lastLockedAt: new Date().toISOString() });
           const evt: DoorLogEvent = { id: uid(), timestamp: new Date().toISOString(), action: 'auto-relock', actor, reason: 'Automatic relock' };
-          set((s) => ({ events: [evt, ...s.events].slice(0, 200) }));
+          set((st) => ({ events: [evt, ...st.events].slice(0, 200) }));
           emit('door_auto_locked', actor, 'Automatic relock', 'locked');
         }, get().config.transitionMs);
       },
 
       triggerJam: (actor) => {
+        const settings = useSettingsStore.getState().door ?? { autoRelockEnabled: true, autoRelockSeconds: 15, defaultState: 'LOCKED', lockdownBehavior: 'block_all', tamperSimulationEnabled: true };
+        if (!settings.tamperSimulationEnabled) return;
         if (get().status === 'EMERGENCY_LOCKDOWN') return;
         set({ status: 'JAMMED', lastChangedBy: actor, unlockExpiresAt: null });
         const evt: DoorLogEvent = { id: uid(), timestamp: new Date().toISOString(), action: 'jam', actor, reason: 'Simulated obstruction' };
-        set((s) => ({ events: [evt, ...s.events].slice(0, 200) }));
+        set((st) => ({ events: [evt, ...st.events].slice(0, 200) }));
         emit('tamper_alert', actor, 'Simulated physical jam', 'jammed');
       },
 
@@ -138,7 +160,14 @@ export const useDoorStore = create<DoorState>()(
         set({ tick: s.tick + 1 });
       },
 
-      reset: () => set({ status: 'LOCKED', lastLockedAt: null, lastUnlockedAt: null, lastChangedBy: null, unlockExpiresAt: null, events: [] }),
+      reset: () => set({
+        status: 'LOCKED',
+        lastLockedAt: null,
+        lastUnlockedAt: null,
+        lastChangedBy: null,
+        unlockExpiresAt: null,
+        events: [],
+      }),
     }),
     {
       name: 'smartlock-door',

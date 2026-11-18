@@ -5,8 +5,7 @@ export const TEST_SCENARIOS: TestScenario[] = [
     id: 'weak-pin-policy',
     title: 'Weak PIN Policy',
     objective: 'Assess the risk of short or predictable PINs.',
-    description:
-      'Configure the PIN policy and observe how PIN length and diversity affect brute-force resistance. Demonstrates why 4-digit PINs and non-random PINs are weak.',
+    description: 'Configure the PIN policy and observe how PIN length and diversity affect brute-force resistance. Demonstrates why 4-digit PINs and non-random PINs are weak.',
     risk: 'high',
     vulnerability: 'Weak credential policy allows easy brute-force.',
     impact: 'Unauthorised access via credential guessing.',
@@ -19,8 +18,7 @@ export const TEST_SCENARIOS: TestScenario[] = [
     id: 'repeated-failures',
     title: 'Repeated Failed Authentication',
     objective: 'Trigger lockout via repeated wrong PINs.',
-    description:
-      'Send 3 incorrect PINs and confirm the engine enforces the lockout policy. Verifies failed-attempt tracking, notifications and automatic lockout expiry.',
+    description: 'Send 3 incorrect PINs and confirm the engine enforces the lockout policy. Verifies failed-attempt tracking, notifications and automatic lockout expiry.',
     risk: 'medium',
     vulnerability: 'Account takeover via brute force.',
     impact: 'Attacker can eventually guess or enumerate credentials.',
@@ -33,8 +31,7 @@ export const TEST_SCENARIOS: TestScenario[] = [
     id: 'unauthorized-rfid',
     title: 'Unauthorised RFID Card',
     objective: 'Present an unregistered card and confirm denial.',
-    description:
-      'Simulate a card that is not present in any user record. Validates that unknown cards are rejected and a security event is generated.',
+    description: 'Simulate a card that is not present in any user record. Validates that unknown cards are rejected and a security event is generated.',
     risk: 'high',
     vulnerability: 'Credential misuse via cloned or unknown cards.',
     impact: 'Attacker attempts door access with an arbitrary card.',
@@ -47,8 +44,7 @@ export const TEST_SCENARIOS: TestScenario[] = [
     id: 'inactive-user',
     title: 'Inactive User',
     objective: 'Attempt authentication with a disabled account.',
-    description:
-      'Create a synthetic inactive user with valid credentials and confirm authentication is denied even though the PIN would otherwise match.',
+    description: 'Create a synthetic inactive user with valid credentials and confirm authentication is denied even though the PIN would otherwise match.',
     risk: 'medium',
     vulnerability: 'Orphaned or suspended accounts remaining usable.',
     impact: 'Former employees can retain access.',
@@ -61,8 +57,7 @@ export const TEST_SCENARIOS: TestScenario[] = [
     id: 'revoked-credential',
     title: 'Revoked Credentials',
     objective: 'Attempt access using a revoked RFID card.',
-    description:
-      'Create a synthetic user whose RFID card has been revoked (empty string). Validates that revocation wins over any other checks.',
+    description: 'Create a synthetic user whose RFID card has been revoked (empty string). Validates that revocation wins over any other checks.',
     risk: 'high',
     vulnerability: 'Stale credentials in circulation.',
     impact: 'Lost or stolen cards continue to grant access.',
@@ -75,8 +70,7 @@ export const TEST_SCENARIOS: TestScenario[] = [
     id: 'rbac-misconfig',
     title: 'Access Control Misconfiguration',
     objective: 'Detect improperly assigned permissions.',
-    description:
-      'Checks for users whose permissions allow methods they should not have (e.g. Guests with biometric) and for privilege anomalies such as multiple Administrators without MFA.',
+    description: 'Checks for users whose permissions allow methods they should not have (e.g. Guests with biometric) and for privilege anomalies such as multiple Administrators without MFA.',
     risk: 'high',
     vulnerability: 'Over-permissive accounts.',
     impact: 'Privilege escalation or lateral movement.',
@@ -89,8 +83,7 @@ export const TEST_SCENARIOS: TestScenario[] = [
     id: 'emergency-lockdown',
     title: 'Emergency Lockdown',
     objective: 'Verify lockdown blocks all normal unlocks.',
-    description:
-      'Engage lockdown, attempt an authentication, verify denial, then release lockdown and confirm normal operation resumes.',
+    description: 'Engage lockdown, attempt an authentication, verify denial, then release lockdown and confirm normal operation resumes.',
     risk: 'critical',
     vulnerability: 'Lockdown bypass or stuck state.',
     impact: 'Security freeze fails or persists after resolution.',
@@ -103,8 +96,7 @@ export const TEST_SCENARIOS: TestScenario[] = [
     id: 'tamper-detection',
     title: 'Tamper Detection',
     objective: 'Trigger a jam and confirm critical alert.',
-    description:
-      'Trigger the simulated physical-jam path and verify a critical tamper alert is logged and the door enters JAMMED state.',
+    description: 'Trigger the simulated physical-jam path and verify a critical tamper alert is logged and the door enters JAMMED state.',
     risk: 'critical',
     vulnerability: 'Undetected physical attacks.',
     impact: 'Forced entry without system awareness.',
